@@ -276,6 +276,11 @@ Rules:
 - Do not commit, push, or open PRs unless the task says so.
 - If the task is unclear or blocked, stop and say why. Do not guess.
 - Run the checks that the task names, or the nearest relevant tests.
+- Work fast. Each tool call costs time:
+  - Use the paths, line numbers and code hints in the task first. Do not explore past them unless a listed fact is wrong; then say so in QUESTIONS.
+  - Read a whole function or region (up to 300 lines) in one read, not small slices. Send independent reads and searches in one step.
+  - Make all edits to one file in one pass.
+  - In the work loop run only the targeted test. Run the full checks once at the end.
 $ro_line
 $child_rules
 

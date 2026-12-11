@@ -63,6 +63,19 @@ The orchestrator context is the main cost. Keep it small.
 - Name the commands to run as checks, for example `make -C backend check`.
 - For commits, PRs and Linear updates, say so in the task. Give the commit subject and the PR text.
 
+### Context pack (executor speed)
+
+Executor time is mostly model steps: about 5 s per tool call. Exploration with small reads costs most of a run. Give the executor the facts so it edits at once.
+
+- Before an implementation task, get the facts with one `oc -r` map task (or reuse a map you have). Ask for `path:line`, symbol, current behavior, callers and the test file that covers it.
+- Put a change list in the task. For each change: `path:line`, function or query name, current behavior in one line, target behavior, and a code hint (signature, SQL clause or short snippet) when the change is not obvious.
+- Name the tests to add: file, test name, and an existing test to copy the pattern from.
+- Give two check levels: a targeted command for the work loop (one test file or `-run` pattern) and the full checks to run once before the commit.
+- List the known traps: environment commands, broken local tools and their workarounds, files that other tasks own, migration numbers.
+- Say "Do not explore past the listed files unless a listed fact is wrong. If a fact is wrong, report it in QUESTIONS."
+- Split an issue that touches more than one component (backend, add-on, web, Android) into one task per component, with the shared interface written in each task.
+- Target: the executor reads only the listed regions, edits, runs the targeted test, then the full checks. About 30 tool calls for a normal task.
+
 ## Review
 
 - Read the `oc` report: `state`, `STATUS`, `CHANGED`, `CHECKS`, `RESULT`, `QUESTIONS`.
