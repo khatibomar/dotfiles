@@ -51,7 +51,6 @@ configure_dnf() {
 		"clean_requirements_on_remove=True"
 		"best=False"
 		"skip_if_unavailable=True"
-		"throttle=250k"
 	)
 
 	for setting in "${settings[@]}"; do
