@@ -16,8 +16,8 @@
 #   -f file      attach a file (repeatable)
 #   -w [name]    run in a new git worktree
 #   -i seconds   idle limit before the run counts as hung (default 300)
-#   -t seconds   hard time limit (default 2400)
-#   -c seconds   checkpoint: stop with state slow after this time so the reviewer can help (default 300, 0 = off)
+#   -t seconds   hard time limit (default 1200); a run still active at the limit stops as slow with a report, not timeout
+#   -c seconds   checkpoint: stop with state slow after this time so the reviewer can help (default 300, 0 = only at -t)
 #   -r           read-only task: add "Do not edit any files" to the prompt
 #   -q           quiet: print one summary line, not the full report
 #
@@ -157,7 +157,7 @@ case "${1:-}" in
   top) shift; exec oc-top "$@" ;;
 esac
 
-model="$OC_MODEL" session="" name="task" idle_limit=300 hard_limit=2400 checkpoint=300 readonly=0 quiet=0
+model="$OC_MODEL" session="" name="task" idle_limit=300 hard_limit=1200 checkpoint=300 readonly=0 quiet=0
 files=() worktree=()
 while getopts ":m:s:n:f:w:i:t:c:rq" opt; do
   case $opt in
@@ -176,6 +176,9 @@ while getopts ":m:s:n:f:w:i:t:c:rq" opt; do
   esac
 done
 shift $((OPTIND - 1))
+# Stop at the checkpoint, or at the hard limit when the checkpoint is off or later, so the reviewer always gets a resumable report.
+stop_at=$hard_limit
+(( checkpoint > 0 && checkpoint < hard_limit )) && stop_at=$checkpoint
 [[ ${OC_READONLY:-0} == 1 ]] && readonly=1
 
 # Child-run contract: the environment names the parent run and this run's depth.
@@ -330,8 +333,8 @@ run_once() {
     if (( kids > 0 )); then last_act=$now; fi
     if child_usage_limit; then status_hint=usage-limit; break; fi
     if (( now - last_act >= idle_limit )); then status_hint=hung; break; fi
+    if (( kids == 0 && now - start >= stop_at )); then status_hint=slow; break; fi
     if (( now - start >= hard_limit )); then status_hint=timeout; break; fi
-    if (( checkpoint > 0 && kids == 0 && now - start >= checkpoint )); then status_hint=slow; break; fi
   done
   if [[ -n $status_hint || $terminating == 1 ]]; then
     kill "$pid" 2>/dev/null; sleep 2; kill -9 "$pid" 2>/dev/null
