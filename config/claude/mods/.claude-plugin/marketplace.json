@@ -1,0 +1,8 @@
+{
+  "name": "ayn-mods",
+  "owner": { "name": "ayn" },
+  "plugins": [
+    { "name": "oc-runs", "source": "./oc-runs", "description": "Shows oc executor runs above the prompt, drawn like native subagent rows" },
+    { "name": "copy-code", "source": "./copy-code", "description": "Adds a Copy button under each code block" }
+  ]
+}

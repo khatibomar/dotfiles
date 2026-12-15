@@ -1,0 +1,1 @@
+{ "name": "oc-runs", "version": "0.2.0", "description": "Shows oc executor runs above the prompt, drawn like native subagent rows", "types": "./types/index.d.ts" }

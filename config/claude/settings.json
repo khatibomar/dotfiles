@@ -49,7 +49,7 @@
       "effortLevel": "medium"
     }
   },
-  "tui": "default",
+  "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
   "theme": "auto",
   "defaultMode": "manual"

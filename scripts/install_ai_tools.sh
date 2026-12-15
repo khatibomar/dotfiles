@@ -58,6 +58,7 @@ install_claude_code() {
 	fi
 
 	deploy_claude_config
+	install_claude_mods
 }
 
 # Copies base settings.json and the statusline script into ~/.claude.
@@ -118,6 +119,46 @@ install_gograph_binary() {
 	else
 		print_error "Failed to install gograph"
 		return 1
+	fi
+}
+
+# Installs the Claude Code mods in config/claude/mods from the local marketplace folder.
+install_claude_mods() {
+	if ! command_exists claude; then
+		return 0
+	fi
+
+	local repo_dir
+	repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+	local mods_dir="$repo_dir/config/claude/mods"
+
+	if claude plugin marketplace list 2>/dev/null | grep -q "ayn-mods"; then
+		print_warning "ayn-mods marketplace already added"
+	else
+		claude plugin marketplace add "$mods_dir"
+		print_success "ayn-mods marketplace added"
+	fi
+
+	local manifest mod
+	for manifest in "$mods_dir"/*/.claude-plugin/plugin.json; do
+		mod="$(basename "$(dirname "$(dirname "$manifest")")")"
+		if claude plugin list 2>/dev/null | grep -q "$mod@ayn-mods"; then
+			print_warning "$mod mod already installed"
+		else
+			claude plugin install "$mod@ayn-mods"
+			print_success "$mod mod installed"
+		fi
+	done
+
+	# copy-code buttons take clicks only in the fullscreen TUI.
+	local settings="$HOME/.claude/settings.json"
+	if [[ -f "$settings" ]] && command_exists jq; then
+		if [[ "$(jq -r '.tui // ""' "$settings")" != "fullscreen" ]]; then
+			local tmp
+			tmp="$(mktemp)"
+			jq '.tui = "fullscreen"' "$settings" >"$tmp" && mv "$tmp" "$settings"
+			print_success "Claude Code TUI set to fullscreen"
+		fi
 	fi
 }
 
