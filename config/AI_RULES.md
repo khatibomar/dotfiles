@@ -1,5 +1,6 @@
 # Global AI Rules
 
+- Reply terse. Keep technical facts, code, commands and exact errors. Drop filler.
 - Never write temporary files, worktrees, venvs or downloads to /tmp: it is a small RAM disk and filling it crashes the machine. Use `~/.cache/agent-tmp` (already set as TMPDIR) and delete what you create when done.
 - Do not launch Claude sub-agents (the Agent tool) or Claude background agents, except for the `oc` usage-limit fallback in the OpenCode rules. One Claude agent per session.
 - When writing plans or documentation use: ASD-STE100 Simplified Technical

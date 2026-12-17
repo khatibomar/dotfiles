@@ -31,8 +31,12 @@ You drive. OpenCode executes and reports back. You review and approve or send ba
 - Start `oc` in the background. Do not hold a foreground call open for a long task.
 - Claude: use the Bash tool with `run_in_background: true`. The harness sends one message when the call exits. Do not poll. Do not start a Monitor.
 - Every run must have a waiter that the harness reports. Run `oc` itself in the background Bash call, or start a background `oc wait <run>` at once after a detached launch. Never start `oc ... >/dev/null &` without a waiter: the run then stops unseen.
-- Codex: start the tasks with `-q` and `&` in one `exec_command`, then run `oc wait` in the same command. `-q` stops each task from printing its report twice. Wait with one `write_stdin` call: `chars: ""`, `yield_time_ms: 300000`. Set `// @exec: {"yield_time_ms": 300000}` on the `exec` wrapper so it does not yield at 30 s. Never use 1000 or 50000 ms polls.
-- `oc` uses `opencode-go/deepseek-v4.1-flash`. If that model hits the OpenCode Go usage limit, `oc` uses `opencode-go/crouton-alpha-free` and says so in the report.
+- Codex: start all tasks of a batch with `-q` and `&` in one `exec_command`, then run `oc wait <all runs>` in the same shell command. `-q` stops each task from printing its report twice. Do not start each task in its own cell.
+- Codex: never early-yield an `oc` start or wait. Omit the `// @exec` pragma (default is 300000 ms); if you use one, `yield_time_ms` must be 300000 and never lower. Never pass a `yield_time_ms` below 300000 to `tools.exec_command` or `tools.write_stdin` for an `oc` start or wait. When a shell command returns a `session_id`, wait only with `tools.write_stdin({session_id, chars: "", yield_time_ms: 300000})` until it exits. If a code cell returns a `cell_id`, resume only with `{"cell_id": "...", "yield_time_ms": 300000}`.
+- Codex: never poll or check status while waiting. Between an `oc` start and its waiter returning, do not call `oc ps`, `oc log`, `jq`/`cat` on `result.json`, `tail`/`grep` on `events.jsonl`, `date`, `sleep`, or any progress check. Every such call is a full-context model call. Wait for the batch's single `oc wait` to return, read its report once, then act. With the default `-c 300`, `oc wait` returns within 300 s, so a 300 s wait is enough; with a larger checkpoint, keep waiting with 300000 ms yields, never shorter.
+- Codex: do not use code-mode early yield as backgrounding. Do not annotate an `oc` start/wait cell with `// @exec: {"yield_time_ms": 1000}` or any value under 300000. Run the whole `oc ... & oc wait ...` batch in the one cell and let it run to completion.
+- `oc` uses `opencode-go/deepseek-v4.1-flash` and does not fall back to another model. If that model hits the OpenCode Go usage limit, the run ends with state `usage-limit`.
+- Never copy or edit `scripts/oc`, and never override `OC_RUNS` or `PATH` to work around an `oc` error. Report the failure to the user. All runs must stay in `~/.local/state/oc` so `oc ps` and `oc top` see them.
 - `-r` makes the task read-only.
 - Executors can start nested child runs (up to depth 4, set OC_MAX_DEPTH). They do this only when parallel work makes the task clearly faster. Child runs share the usage limit.
 - `oc` stops a run after 300 s with no events, no OpenCode log activity and no working tree change. For long builds or tests with no output, use `-i 900`.
@@ -49,6 +53,13 @@ You drive. OpenCode executes and reports back. You review and approve or send ba
 
 The orchestrator context is the main cost. Keep it small.
 
+- Every orchestrator tool call re-sends the full context. A long turn with hundreds of small calls multiplies the context by the call count. Wait in the long blocking call above, not many short polls. A 50 s poll in a 300k-token context costs 300k tokens.
+- Codex: do not read files, diffs, logs or screenshots in the main context. Send that work to an `oc -r` task. One `view_image`, `sed`, `rg` or large `cat` stays in context for every later call.
+- Claude: do not poll `oc` background runs or start a Monitor. The harness sends one message when the background Bash call exits; use it. Do not run `oc ps`, `oc log`, `jq result.json`, `tail events.jsonl` or status checks while waiting.
+- Any orchestrator: after a wait returns, read the report once. Use `oc log <run>` only if the report says it was truncated or `state=slow`. Never loop on status checks.
+- Do not run browser automation or screenshot loops in the main context. Have an `oc` task capture screenshots and view only the final image(s). Every screenshot stays in context for all later calls.
+- Keep shell output small in the main context. Use `git diff --stat`, `rg -m`, `head` and `tail`; do not dump full logs, test output or large files.
+- Do not resume an `oc` session with `-s` for a new task or after a transport reset. Start a fresh task with the previous report and facts as the context pack. Use `-s` only to revise the same task, and avoid resuming sessions that already have a large context.
 - Do not cat or tail the `oc` task output file after `oc` prints the report. Use `oc log <run>` only when the report says it was truncated.
 - Start review with `git diff --stat`. Read only the changed files and hunks that need review. Do not read generated files, lockfiles or large documents.
 - Do not read the same file or diff twice in one turn. Reuse the earlier output.
@@ -114,7 +125,7 @@ Executor time is mostly model steps: about 5 s per tool call. Exploration with s
 
 - Exit 3 (`hung`) or 4 (`timeout`): run the task again one time with a shorter prompt or a higher `-i`. If it fails again, tell the user.
 - Exit 6 (`slow`): the checkpoint stopped the run. See `Review`.
-- Exit 5 (`usage-limit`): both models hit the limit. Do not retry `oc`. Tell the user one time. Then send the remaining executor work to cheap sub-agents of the orchestrator (Claude: the Agent tool with `model: "haiku"` or `model: "sonnet"`). The split of work, task and review rules stay the same.
+- Exit 5 (`usage-limit`): `opencode-go/deepseek-v4.1-flash` hit the limit. Do not retry `oc`. Tell the user one time. Then send the remaining executor work to cheap sub-agents of the orchestrator (Claude: the Agent tool with `model: "haiku"` or `model: "sonnet"`). The split of work, task and review rules stay the same.
 - Exit 2 (`blocked`): answer the questions in the report with `oc -s`, or ask the user.
 
 ## MCP servers

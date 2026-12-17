@@ -67,7 +67,7 @@ func TestParseReportLine(t *testing.T) {
 		seconds int
 		ok      bool
 	}{
-		{"done", "OC RUN x\nstate=done model=opencode-go/crouton-alpha-free time=42s session=ses_x\n---\n", "done", "opencode-go/crouton-alpha-free", "ses_x", 42, true},
+		{"done", "OC RUN x\nstate=done model=opencode-go/deepseek-v4.1-flash time=42s session=ses_x\n---\n", "done", "opencode-go/deepseek-v4.1-flash", "ses_x", 42, true},
 		{"failed", "OC RUN x\nstate=failed model=m time=781s session=ses_y\n", "failed", "m", "ses_y", 781, true},
 		{"hung", "OC RUN x\nstate=hung model=m time=52s session=none\n", "hung", "m", "none", 52, true},
 		{"slow", "OC RUN x\nstate=slow model=m time=300s session=ses_s\n", "slow", "m", "ses_s", 300, true},

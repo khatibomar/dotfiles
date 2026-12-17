@@ -442,6 +442,17 @@ deploy_opencode_rules() {
 	mkdir -p "$HOME/.claude/rules"
 	ln -sfn "$repo_dir/config/AI_RULES_OPENCODE.md" "$target"
 	print_success "Linked $target to $repo_dir/config/AI_RULES_OPENCODE.md"
+
+	# Codex reads AGENTS.md. Add a pointer to the rules where local rules already exist.
+	local codex_dir="${CODEX_HOME:-$HOME/.codex}"
+	local codex_agents="$codex_dir/AGENTS.md"
+	if [ -f "$codex_agents" ] && [ ! -L "$codex_agents" ]; then
+		if ! grep -qF "$repo_dir/config/AI_RULES_OPENCODE.md" "$codex_agents"; then
+			printf '\n# OpenCode executor rules\n\nRead %s at the start of every session and follow it.\n' \
+				"$repo_dir/config/AI_RULES_OPENCODE.md" >>"$codex_agents"
+			print_success "Appended OpenCode rules pointer to $codex_agents"
+		fi
+	fi
 }
 
 # Link the executor bridge and dashboard commands for all orchestrators.

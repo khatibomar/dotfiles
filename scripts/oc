@@ -28,7 +28,6 @@ set -uo pipefail
 {
 
 OC_MODEL="${OC_MODEL:-opencode-go/deepseek-v4.1-flash}"
-OC_FALLBACK="${OC_FALLBACK:-opencode-go/crouton-alpha-free}"
 OC_RUNS="${OC_RUNS:-$HOME/.local/state/oc}"
 OC_SVC_LOG="${OC_SVC_LOG:-$HOME/.local/share/opencode/log/opencode.log}"
 REPORT_LINES="${OC_REPORT_LINES:-80}"
@@ -262,7 +261,7 @@ if (( depth + 1 < max_depth )); then
 
 Child runs:
 - Start child runs only when the work splits into independent parts with separate files and parallel work makes the task clearly faster. Otherwise do the work yourself.
-- Start each child with 'oc -n <name> "<task>" &', then 'wait'. Children can start their own children under the same rule.
+- Start each child with 'oc -n <name> "<task>" &', then one 'wait' for all children. Do not poll child status or run oc ps/log between waits. Children can start their own children under the same rule.
 - Give each child an identity, its exact owned files, steps and checks. Children must not edit the same files.
 - Read each child report. Fix or redo failed parts yourself.
 - If a child exits 5, stop and report usage-limit.
@@ -284,6 +283,10 @@ Rules:
   - Read a whole function or region (up to 300 lines) in one read, not small slices. Send independent reads and searches in one step.
   - Make all edits to one file in one pass.
   - In the work loop run only the targeted test. Run the full checks once at the end.
+- Keep tool output small. Context grows with every tool call and stays for the rest of the run:
+  - Do not cat whole files or dump full diffs, logs or test output. Use rg with -n and -m, sed -n ranges, and git diff --stat for orientation.
+  - Filter check output to failures and the summary, for example: 2>&1 | tail -n 40 or rg -n 'FAIL|Error|failed'. Write long logs under ~/.cache/agent-tmp and read only the failing lines.
+  - Do not re-read files or diffs, and do not re-run checks that already passed.
 $ro_line
 $child_rules
 
@@ -344,15 +347,7 @@ run_once() {
 }
 
 t0=$(date +%s)
-used_model=$model
 run_once "$model"
-if [[ -z $status_hint ]] && (( terminating == 0 )) && hit_usage_limit "$dir/events.jsonl" \
-   && [[ $model != "$OC_FALLBACK" && -n $OC_FALLBACK ]]; then
-  limit_note="$model hit the OpenCode Go usage limit; this run used $OC_FALLBACK."
-  used_model=$OC_FALLBACK
-  jq --arg model "$OC_FALLBACK" '.model = $model' "$dir/meta.json" > "$dir/meta.json.tmp" && mv "$dir/meta.json.tmp" "$dir/meta.json"
-  run_once "$OC_FALLBACK"
-fi
 
 sid=$(jq -r 'select(.sessionID != null and .sessionID != "") | .sessionID' "$dir/events.jsonl" 2>/dev/null | head -1)
 final=$(jq -rs '[.[] | select(.type=="text") | .part.text] | last // ""' "$dir/events.jsonl" 2>/dev/null)
@@ -368,8 +363,7 @@ fi
 
 {
   echo "OC RUN $run"
-  echo "state=$state model=$used_model time=$(( $(date +%s) - t0 ))s session=${sid:-none}"
-  [[ -n ${limit_note:-} ]] && echo "note: $limit_note"
+  echo "state=$state model=$model time=$(( $(date +%s) - t0 ))s session=${sid:-none}"
   [[ $terminating == 1 ]] && echo "note: stopped by signal"
   [[ -n $tools ]] && echo "tools: $tools"
   [[ -n $err ]] && echo "error: $err"
@@ -407,6 +401,6 @@ case $state in
   done) rc=0 ;; blocked) rc=2 ;; hung) rc=3 ;; timeout) rc=4 ;; usage-limit) rc=5 ;; slow) rc=6 ;; *) rc=1 ;;
 esac
 ended=$(date +%s)
-jq -n --arg state "$state" --arg model "$used_model" --arg session "${sid:-}" --argjson ended "$ended" --argjson seconds "$(( ended - t0 ))" --argjson exit "$rc" '{state:$state, model:$model, session:$session, ended:$ended, seconds:$seconds, exit:$exit}' > "$dir/result.json"
+jq -n --arg state "$state" --arg model "$model" --arg session "${sid:-}" --argjson ended "$ended" --argjson seconds "$(( ended - t0 ))" --argjson exit "$rc" '{state:$state, model:$model, session:$session, ended:$ended, seconds:$seconds, exit:$exit}' > "$dir/result.json"
 exit "$rc"
 }

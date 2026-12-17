@@ -11,8 +11,7 @@
     "gopls-lsp@claude-plugins-official": true,
     "gograph@gograph": true,
     "modern-go-guidelines@goland-claude-marketplace": true,
-    "postgres-best-practices@postgres-skills": true,
-    "caveman@caveman": true
+    "postgres-best-practices@postgres-skills": true
   },
   "extraKnownMarketplaces": {
     "gograph": {
@@ -31,12 +30,6 @@
       "source": {
         "source": "github",
         "repo": "neondatabase/postgres-skills"
-      }
-    },
-    "caveman": {
-      "source": {
-        "source": "github",
-        "repo": "JuliusBrussee/caveman"
       }
     }
   },
