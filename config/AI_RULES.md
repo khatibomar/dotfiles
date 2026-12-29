@@ -3,7 +3,7 @@
 - Reply terse. Keep technical facts, code, commands and exact errors. Drop filler.
 - Never write temporary files, worktrees, venvs or downloads to /tmp: it is a small RAM disk and filling it crashes the machine. Use `~/.cache/agent-tmp` (already set as TMPDIR) and delete what you create when done.
 - Run GUI tests and private D-Bus sessions (`dbus-run-session`, `kwin_wayland --virtual`) in a named scope: `systemd-run --user --scope --unit=<name> <command>`. After each test, also after a failure or timeout, run `systemctl --user stop <name>.scope`. If you do not, `ksecretd` and `xdg-desktop-portal-kde` continue to run and use the inotify limit.
-- Do not launch Claude sub-agents (the Agent tool) or Claude background agents, except for the `oc` usage-limit fallback in the OpenCode rules. One Claude agent per session.
+- Allow up to four active sub-agents per session, including background and nested sub-agents. Each sub-agent must use a model from a strictly lower tier than the model of the agent that launches it.
 - When writing plans or documentation use: ASD-STE100 Simplified Technical
   English (STE for short). Documentation includes code comments.
 - When committing don't put your watermark

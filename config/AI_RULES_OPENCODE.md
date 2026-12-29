@@ -125,7 +125,7 @@ Executor time is mostly model steps: about 5 s per tool call. Exploration with s
 
 - Exit 3 (`hung`) or 4 (`timeout`): run the task again one time with a shorter prompt or a higher `-i`. If it fails again, tell the user.
 - Exit 6 (`slow`): the checkpoint stopped the run. See `Review`.
-- Exit 5 (`usage-limit`): `opencode-go/deepseek-v4.1-flash` hit the limit. Do not retry `oc`. Tell the user one time. Then send the remaining executor work to cheap sub-agents of the orchestrator (Claude: the Agent tool with `model: "haiku"` or `model: "sonnet"`). The split of work, task and review rules stay the same.
+- Exit 5 (`usage-limit`): `opencode-go/deepseek-v4.1-flash` hit the limit. Do not retry `oc`. Tell the user one time. Then send the remaining executor work to sub-agents of the orchestrator that meet the shared sub-agent limit and model-tier rules. The split of work, task and review rules stay the same.
 - Exit 2 (`blocked`): answer the questions in the report with `oc -s`, or ask the user.
 
 ## MCP servers
