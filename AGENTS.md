@@ -18,8 +18,9 @@ Personal dotfiles for Linux/macOS. This is not a buildable project — configs a
 | `config/htoprc` | `~/.config/htop/htoprc` | |
 | `config/mpv.conf` | `~/.config/mpv/mpv.conf` | |
 | `config/kdiff3rc` | `~/.config/kdiff3rc` | KDE reads it from XDG config, not `~/.kdiff3rc` |
-| `config/konsole/*` | `~/.konsole/` | Konsole terminal profiles |
-| `config/konsolerc` | `~/.config/konsolerc` | Sets default Konsole profile to `ayn.profile` |
+| `config/konsole/*` | `~/.local/share/konsole/` | Konsole terminal profiles |
+| `config/konsole_tabs` | `~/.konsole_tabs` | Colors each Konsole tab by project and adds `work <project>`; sourced by `config/zshrc` |
+| `config/konsolerc` | `~/.config/konsolerc` | Sets default Konsole profile to `ayn.profile` and puts the tab bar at the bottom |
 | `nvim/` | `~/.config/nvim/` | |
 | `scripts/` | `~/scripts/` | |
 | `scripts/oc` | `~/.local/bin/oc` (link) | Claude-to-OpenCode executor bridge; linked by `scripts/install_ai_tools.sh` (option 4) |

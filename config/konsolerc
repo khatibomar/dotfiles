@@ -1,2 +1,5 @@
 [Desktop Entry]
 DefaultProfile=ayn.profile
+
+[TabBar]
+TabBarPosition=Bottom

@@ -12,6 +12,7 @@ if command -v fzf >/dev/null; then
 fi
 
 source $HOME/.alias
+[ -f $HOME/.konsole_tabs ] && source $HOME/.konsole_tabs
 
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"

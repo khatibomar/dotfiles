@@ -1,0 +1,87 @@
+# Konsole tabs: one color for each project, and `work` to open the tabs of a project.
+
+_konsole_call() {
+  busctl --user --json=short call "$KONSOLE_DBUS_SERVICE" "$1" "org.kde.konsole.$2" "${@:3}" 2>/dev/null
+}
+
+# Git worktrees give the name of their main repository.
+_konsole_project() {
+  local common
+  common="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
+  if [[ "$common" == */.git ]]; then
+    REPLY="${common:h:t}"
+  elif [[ "$1" == "$HOME/code/"* ]]; then
+    REPLY="${${1#$HOME/code/}%%/*}"
+  else
+    REPLY=""
+  fi
+}
+
+_konsole_color() {
+  local -a colors=('#e05252' '#e08a2e' '#c9a800' '#5fa83a' '#1fa38a' '#2f9fd0' '#5b7be0' '#a566d6' '#d9559f' '#9a7452')
+  local char
+  local -i hash=0
+  for char in ${(s::)1}; do
+    (( hash = (hash * 31 + #char) % 1000003 ))
+  done
+  REPLY="${colors[hash % $#colors + 1]}"
+}
+
+_konsole_color_tab() {
+  _konsole_project "$PWD"
+  [[ "$REPLY" == "$_konsole_last_project" ]] && return
+  _konsole_last_project="$REPLY"
+  if [[ -n "$REPLY" ]]; then
+    _konsole_color "$REPLY"
+  fi
+  _konsole_call "$KONSOLE_DBUS_SESSION" Session setTabColor s "$REPLY" >/dev/null
+}
+
+# Opens the edit, ai and run tabs of a project, or selects them if they are open.
+work() {
+  if [[ -z "$KONSOLE_DBUS_WINDOW" || -n "$TMUX" ]]; then
+    echo "work: run this in a Konsole tab." >&2
+    return 1
+  fi
+  local dir="$PWD" project id tab first
+  if [[ -n "$1" ]]; then
+    dir="$HOME/code/$1"
+  fi
+  if [[ ! -d "$dir" ]]; then
+    echo "work: there is no project '$1' in ~/code." >&2
+    return 1
+  fi
+  _konsole_project "$dir"
+  project="${1:-$REPLY}"
+  if [[ -z "$project" ]]; then
+    echo "work: this folder is not a project. Use: work <project>" >&2
+    return 1
+  fi
+  [[ -n "$1" ]] || dir="$(git rev-parse --show-toplevel 2>/dev/null || echo "$HOME/code/$project")"
+
+  local -A open
+  for id in $(_konsole_call "$KONSOLE_DBUS_WINDOW" Window sessionList | jq -r '.data[0][]'); do
+    tab="$(_konsole_call "/Sessions/$id" Session tabTitleFormat i 0 | jq -r '.data[0]')"
+    open[$tab]="$id"
+  done
+  for tab in edit ai run; do
+    id="${open[$project: $tab]}"
+    if [[ -z "$id" ]]; then
+      id="$(_konsole_call "$KONSOLE_DBUS_WINDOW" Window newSession ss "" "$dir" | jq -r '.data[0]')"
+      if [[ "$id" != <-> ]]; then
+        echo "work: Konsole did not open the tab." >&2
+        return 1
+      fi
+      _konsole_call "/Sessions/$id" Session setTabTitleFormat is 0 "$project: $tab" >/dev/null
+    fi
+    first="${first:-$id}"
+  done
+  _konsole_call "$KONSOLE_DBUS_WINDOW" Window setCurrentSession i "$first" >/dev/null
+}
+
+if [[ -n "$KONSOLE_DBUS_SESSION" && -z "$TMUX" && -t 1 ]]; then
+  autoload -Uz add-zsh-hook
+  add-zsh-hook chpwd _konsole_color_tab
+  _konsole_color_tab
+fi
+(( $+functions[compdef] )) && compdef '_files -W "$HOME/code" -/' work
