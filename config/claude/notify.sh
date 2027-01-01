@@ -42,9 +42,9 @@ if [ "$1" = --wait-for-click ]; then
 	old_id=$(sed -n 1p "$state" 2>/dev/null)
 	old_pid=$(sed -n 2p "$state" 2>/dev/null)
 	exec 3>"$state.new"
-	notify-send -a "Claude Code" -i dialog-question -u "$3" \
+	notify-send -a "Claude Code" -i dialog-question -t 10000 \
 		-h string:sound-name:message-new-instant \
-		-r "${old_id:-0}" --id-fd=3 -A default=Open -- "$4" "$5" >"$state.click" 3>&3 &
+		-r "${old_id:-0}" --id-fd=3 -A default=Open -- "$3" "$4" >"$state.click" 3>&3 &
 	pid=$!
 	exec 3>&-
 	for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -76,11 +76,9 @@ project=$(basename "${dir:-unknown}")
 case $kind in
 idle_prompt)
 	title="Claude stopped: $project"
-	urgency=normal
 	;;
 *)
 	title="Claude needs you: $project"
-	urgency=critical
 	;;
 esac
 
@@ -93,10 +91,10 @@ fi
 body=$(printf '%s' "$msg" | cut -c1-300 | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
 
 if [ -z "$KONSOLE_DBUS_SESSION" ]; then
-	exec notify-send -a "Claude Code" -i dialog-question -u "$urgency" \
+	exec notify-send -a "Claude Code" -i dialog-question -t 10000 \
 		-h string:sound-name:message-new-instant -- "$title" "$body"
 fi
 
 # Each session replaces its own notification, so they do not pile up.
 state="$XDG_RUNTIME_DIR/claude-notify-$(printf '%s' "$session" | tr -cd 'A-Za-z0-9-')"
-setsid -f "$0" --wait-for-click "$state" "$urgency" "$title" "$body" </dev/null >/dev/null 2>&1
+setsid -f "$0" --wait-for-click "$state" "$title" "$body" </dev/null >/dev/null 2>&1
