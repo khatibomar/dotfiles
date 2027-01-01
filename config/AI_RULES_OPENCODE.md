@@ -16,11 +16,12 @@ You drive. OpenCode executes and reports back. You review and approve or send ba
 
 ## Split of work
 
-- Roles: Claude is the orchestrator and the smart one. `oc` executors are the hard workers and free labor. Work as one team.
+- Roles: Claude and Codex are the orchestrators and the smart ones. `oc` executors are the hard workers and free labor. Work as one team.
 - Claude does only: planning, architecture, troubleshooting (find the root cause), orchestration and review.
-- All planning is done by Claude. Do not give an executor a task to make the plan. Executors can collect facts for the plan.
+- For complex tasks that need deep thinking, Codex does only: interpretation, planning, architecture and design decisions, debugging judgment, review and final acceptance.
+- All planning is done by Claude or Codex. Do not give an executor a task to make the plan. Executors can collect facts for the plan.
 - OpenCode does all other work: exploration, file maps, code reading, code edits, refactors, tests, builds, lint,
-  log reading, git, `gh`, PRs, Linear, uploads of screenshots and files, and documentation drafts.
+  log reading, git, `gh`, PRs, Linear, uploads of screenshots and files, and documentation drafts. For complex tasks, OpenCode reads sources, gathers factual evidence (focused excerpts, line references and outputs), and executes scoped edits and verification commands.
 - Do not read many files or large files yourself to plan. Send an `oc -r` task for a summary with `path:line` references.
 - You can read a small region or run one `grep` yourself when this is shorter than a task prompt.
 - Tasks that need a Claude-only MCP server stay with Claude. See `MCP servers`.
@@ -71,6 +72,7 @@ The orchestrator context is the main cost. Keep it small.
 
 - Start each task with an identity and a role, for example: "You are a senior Go backend engineer. Your role: implement the store layer only."
 - Make the role match the work: implementer, test writer, code explorer, reviewer, UI implementer, docs writer.
+- Codex: give tasks that gather facts and evidence, or make scoped edits and run named checks.
 - One goal per task. Give exact paths, symbols, the plan steps, constraints and acceptance checks.
 - Name the commands to run as checks, for example `make -C backend check`.
 - For commits, PRs and Linear updates, say so in the task. Give the commit subject and the PR text.
@@ -92,6 +94,7 @@ Executor time is mostly model steps: about 5 s per tool call. Exploration with s
 
 - Read the `oc` report: `state`, `STATUS`, `CHANGED`, `CHECKS`, `RESULT`, `QUESTIONS`.
 - For edits, read `git diff` of the changed files. Run a check yourself only when the report is unclear or a check failed.
+- Codex: review the evidence yourself and direct fixes. Do not ask OpenCode for a review verdict or to accept work.
 - Approve, or send back with numbered points: `oc -s <session> "<feedback>"`. The report prints this command. The session keeps the context.
 - `oc` stops a run at the checkpoint (`-c`, default 300 s) with state `slow`. The OpenCode session stays open.
   The hard limit (`-t`, default 1200 s) also stops an active run as `slow` with a report, so a long run never ends without feedback.
