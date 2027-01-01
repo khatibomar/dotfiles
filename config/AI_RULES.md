@@ -32,6 +32,23 @@ Test each task in the running app before you report it. Passing unit tests are n
 - Fix the cause of a flaky test. Do not ignore it or blame load without proof.
 - Before a big release, do the main flows as a new user who knows nothing about the code. Report each place that is confusing, not only what fails.
 
+### Android and mobile web
+
+Test Android apps and mobile web pages in Waydroid, if it is installed. Do this yourself before you ask the user to check.
+
+- If `waydroid status` shows a stopped session, start it with no window: `systemd-run --user --unit=agent-waydroid --collect waydroid session start`. Then run `adb connect <IP address>:5555` with the address from `waydroid status`.
+- Take a screenshot with `adb exec-out 'screencap -p 2>/dev/null' > <file>.png`. Without the redirect, a warning breaks the PNG file.
+- In a script, add `</dev/null` to each `adb` command, because `adb shell` reads the rest of the script.
+- Do not uninstall an app or clear its data unless you installed it. If an install fails because of the signature, stop and tell the user.
+- Stop the session after the test only if you started it: `waydroid session stop`.
+- If Waydroid does not start, or the check needs a real device, an account or a site that you cannot use, send a notification. Then give the user the exact steps.
+
+## When you need the user
+
+- Send a desktop notification before you stop for the user: `~/.claude/notify.sh "<what you need, in one sentence>"`. Use it for a decision, an approval, a login, a device or a check that you cannot do.
+- First finish all work that does not depend on the answer. Then ask one clear question.
+- Do not send notifications for routine progress.
+
 ## Design before code
 
 For a new screen, a new flow or a redesign, do these steps in order. Make small visual fixes directly.

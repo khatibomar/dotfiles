@@ -61,7 +61,7 @@ install_claude_code() {
 	install_claude_mods
 }
 
-# Copies base settings.json and the statusline script into ~/.claude.
+# Copies base settings.json and the statusline and notification scripts into ~/.claude.
 # Machine- or job-specific settings (e.g. autoMode context) stay local and
 # out of this repo -- merge them by hand after this runs.
 deploy_claude_config() {
@@ -72,6 +72,8 @@ deploy_claude_config() {
 	mkdir -p "$HOME/.claude"
 	cp "$src_dir/statusline-command.sh" "$HOME/.claude/statusline-command.sh"
 	print_success "Deployed statusline-command.sh to ~/.claude/"
+	cp "$src_dir/notify.sh" "$HOME/.claude/notify.sh"
+	print_success "Deployed notify.sh to ~/.claude/"
 	ln -sfn "$src_dir/commands" "$HOME/.claude/commands"
 	print_success "Linked ~/.claude/commands to $src_dir/commands"
 
