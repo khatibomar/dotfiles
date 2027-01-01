@@ -44,7 +44,7 @@ if [ "$1" = --wait-for-click ]; then
 	exec 3>"$state.new"
 	notify-send -a "Claude Code" -i dialog-question -t 10000 \
 		-h string:sound-name:message-new-instant \
-		-r "${old_id:-0}" --id-fd=3 -A default=Open -- "$3" "$4" >"$state.click" 3>&3 &
+		-r "${old_id:-0}" --id-fd=3 -A default=Open -A open="Open tab" -- "$3" "$4" >"$state.click" 3>&3 &
 	pid=$!
 	exec 3>&-
 	for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -55,7 +55,7 @@ if [ "$1" = --wait-for-click ]; then
 	rm -f "$state.new"
 	# The new notification replaced the old one, so its waiting process must not act on the click.
 	[ "$(cat "/proc/${old_pid:-0}/comm" 2>/dev/null)" = notify-send ] && kill "$old_pid"
-	wait "$pid" && grep -q default "$state.click" && rm -f "$state.click" && focus_tab
+	wait "$pid" && grep -qE "^(default|open)$" "$state.click" && focus_tab
 	exit
 fi
 
