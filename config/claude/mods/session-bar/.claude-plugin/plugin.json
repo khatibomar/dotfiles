@@ -1,0 +1,1 @@
+{ "name": "session-bar", "version": "0.1.0", "description": "Keeps one line above the prompt that says what this session is about", "types": "./types/index.d.ts" }
