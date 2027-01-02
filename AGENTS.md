@@ -24,17 +24,17 @@ Personal dotfiles for Linux/macOS. This is not a buildable project — configs a
 | `nvim/` | `~/.config/nvim/` | |
 | `scripts/` | `~/scripts/` | |
 | `scripts/oc` | `~/.local/bin/oc` (link) | Claude-to-OpenCode executor bridge; linked by `scripts/install_ai_tools.sh` (option 4) |
-| `keys/*` | `~/.ssh/` / GPG keyring | Sensitive — only placeholders in repo |
+| `keys/*` | `~/.ssh/` / GPG keyring | Sensitive — the repo has only public keys and `.example` files |
 | `wallpapers/` | `~/.local/share/wallpapers/` | Set via `plasma-apply-wallpaperimage` |
 | `config/AI_RULES.md` | `~/.claude/CLAUDE.md`, `~/.gemini/rules/global.md` (links) | Shared rules for every machine; linked by `install_config.sh` |
 | `config/AI_RULES_OPENCODE.md` | Not linked | OpenCode executor rules, off by default. To turn them on, link the file to `~/.claude/rules/opencode.md` and remove the `oc` rule from `config/AI_RULES.md` |
 | `config/claude/*` | `~/.claude/` | Deployed by `scripts/install_ai_tools.sh` (option 1); won't overwrite an existing `settings.json` -- job-specific settings stay local, never committed |
-| `config/claude/mods/` | Claude Code plugins `oc-runs`, `copy-code` | Local marketplace `ayn-mods`, read in place from the repo; installed by `scripts/install_ai_tools.sh` (option 1); edit, then `/reload-plugins` |
+| `config/claude/mods/` | Claude Code plugins `oc-runs`, `copy-code`, `open-paths`, `session-bar` | Local marketplace `ayn-mods`, read in place from the repo; installed by `scripts/install_ai_tools.sh` (option 1); edit, then `/reload-plugins` |
 | `config/AI_RULES.md` | `~/.gemini/rules/global.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` | Linked by `backup-scripts/install_config.sh`; Codex instead gets a pointer line when `AGENTS.md` already has local rules |
 
 ## Keys directory — WARNING
 
-`keys/` contains GPG (`gpg_private_key.asc`, `gpg_public_key.asc`) and SSH (`id_ed25519`, `id_ed25519.pub`) credentials. The files tracked in git **must** be placeholders. Never commit real private keys.
+`keys/` contains GPG (`gpg_private_key.asc`, `gpg_public_key.asc`) and SSH (`id_ed25519`, `id_ed25519.pub`) credentials. Git tracks only the public keys and the `.example` files. `keys/.gitignore` ignores all other files, so the real private keys stay on the computer. Never add a private key with `git add -f`.
 
 ## Shell config loading order
 

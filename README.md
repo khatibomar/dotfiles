@@ -35,8 +35,13 @@ https://opencode.ai <br />
 
 # Install
 
-if you don't already have the GPG configured locally, you need to modify `keys/gpg_private_key.asc` <br/>
-and place the real private key inside then run the script<br/>
+If you do not have your keys on this computer, copy each example and put your real private key in the copy.
+Git ignores the copies. Then run the script.
+
+```sh
+cp keys/gpg_private_key.asc.example keys/gpg_private_key.asc
+cp keys/id_ed25519.example keys/id_ed25519
+```
 
 ```sh
 ./install.sh

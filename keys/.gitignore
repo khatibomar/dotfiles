@@ -1,0 +1,6 @@
+# Git ignores each file here that is not a public key or an example.
+*
+!.gitignore
+!*.example
+!gpg_public_key.asc
+!id_ed25519.pub
