@@ -1,7 +1,7 @@
-export type Summary = { sessionId: string; goal: string; step: string }
+export type Title = { sessionId: string; text: string }
 
 declare module 'claude-code' {
   interface PluginState {
-    'session-bar': { summary: Shaped<Summary | null> }
+    'session-bar': { title: Title | null }
   }
 }

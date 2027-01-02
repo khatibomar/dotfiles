@@ -5,6 +5,6 @@
     { "name": "oc-runs", "source": "./oc-runs", "description": "Shows oc executor runs above the prompt, drawn like native subagent rows" },
     { "name": "copy-code", "source": "./copy-code", "description": "Adds a Copy button under each code block" },
     { "name": "open-paths", "source": "./open-paths", "description": "Opens a file or folder in its default app when you click its path" },
-    { "name": "session-bar", "source": "./session-bar", "description": "Keeps one line above the prompt that says what this session is about" }
+    { "name": "session-bar", "source": "./session-bar", "description": "Keeps the title of this session in one line above the prompt" }
   ]
 }

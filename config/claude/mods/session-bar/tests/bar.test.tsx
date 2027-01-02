@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { parse } from '../hooks/register'
+import { titlesIn } from '../hooks/register'
 
 const BAND = {
   plugin: 'session-bar',
@@ -18,21 +18,13 @@ const BAND = {
   },
 } as const
 
-const LABEL = { sessionId: 'one', goal: 'Fix the login page', step: 'add a test' }
-const USAGE = {
-  input_tokens: 1,
-  output_tokens: 1,
-  cache_read_input_tokens: 0,
-  cache_creation_input_tokens: 0,
-}
-
 for (const [name, sessionId, shown] of [
-  ['the bar shows the summary of this session', 'one', 'Fix the login page · now: add a test'],
-  ['the bar hides the summary of another session', 'two', 'engine'],
+  ['the bar shows the title of this session', 'one', 'Login page fix'],
+  ['the bar hides the title of another session', 'two', 'engine'],
 ] as const) {
   test(name, async ($, on) => {
     on('session.id', () => ({ value: sessionId }))
-    on('state.get', () => ({ value: { value: { shape: 'goal-step', value: LABEL }, version: 1 } }))
+    on('state.get', () => ({ value: { value: { sessionId: 'one', text: 'Login page fix' }, version: 1 } }))
     on('ui.render', ($, e) => {
       const { Text } = $.ui.resolve(e)
 
@@ -45,32 +37,17 @@ for (const [name, sessionId, shown] of [
   })
 }
 
-test('a typed prompt asks for a summary of the session so far', async ($, on) => {
-  const asked: string[] = []
-  let save = (_: unknown) => {}
-  const saved = new Promise<unknown>(resolve => (save = resolve))
-  on('session.id', () => ({ value: 'one' }))
-  on('session.messages', () => ({ value: [{ role: 'user', text: 'The login page is broken', toolUses: [] }] }))
-  on('state.get', () => ({ value: { value: null, version: 0 } }))
-  on('state.set', (_, e) => {
-    save(e.value)
-
-    return { value: { isSet: true, version: 1 } }
+test('the last title of each kind is read from the session log', () => {
+  const log = [
+    '{"type":"ai-title","aiTitle":"Old","sessionId":"one"}',
+    '{"type":"user","message":{"content":"{\\"type\\":\\"ai-title\\",\\"aiTitle\\":\\"Fake\\"}"}}',
+    '{"type":"ai-title","aiTitle":"Login page fix","sessionId":"one"}',
+    '{"type":"ai-title","aiTitle":"cut',
+  ].join('\n')
+  expect(titlesIn(log)).toEqual({ made: 'Login page fix' })
+  expect(titlesIn(`${log}"}\n{"type":"custom-title","customTitle":"Mine","sessionId":"one"}`)).toEqual({
+    made: 'cut',
+    given: 'Mine',
   })
-  on('model.complete', (_, e) => {
-    asked.push(String(e.prompt))
-
-    return { value: { isAnswered: true, text: '{"goal": "Fix the login page", "step": ""}', usage: USAGE, model: 'haiku' } }
-  })
-  on('prompt.submit', (_, e) => ({ text: e.text }))
-
-  await $.prompt.submit({ text: 'Also check the phone layout', wait: false, origin: { kind: 'composer' } })
-  expect(JSON.stringify(await saved)).toContain('"goal":"Fix the login page"')
-  expect(asked[0]).toContain('The login page is broken')
-  expect(asked[0]).toContain('Also check the phone layout')
-})
-
-test('an answer that is not a label is ignored', () => {
-  expect(parse('```json\n{"goal": " Fix it ", "step": "test"}\n```')).toEqual({ goal: 'Fix it', step: 'test' })
-  for (const text of ['', 'Sorry', '{"goal": ""}', '{"goal"']) expect(parse(text)).toBe(undefined)
+  expect(titlesIn('')).toEqual({})
 })
