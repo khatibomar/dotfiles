@@ -11,7 +11,8 @@
     "gopls-lsp@claude-plugins-official": true,
     "gograph@gograph": true,
     "modern-go-guidelines@goland-claude-marketplace": true,
-    "postgres-best-practices@postgres-skills": true
+    "postgres-best-practices@postgres-skills": true,
+    "cc-plugin-buddy@builtin": false
   },
   "extraKnownMarketplaces": {
     "gograph": {
